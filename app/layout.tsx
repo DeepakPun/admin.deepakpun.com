@@ -39,19 +39,23 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${plexSans.variable} ${plexMono.variable}`}>
       <body className="flex min-h-screen flex-col text-slate-900 antialiased">
-        <Suspense
-          fallback={
-            <div className="h-16 border-b border-teal-300/40 bg-linear-to-r from-sky-700/85 via-teal-600/80 to-emerald-600/85 backdrop-blur-xl" />
-          }
-        >
+        <Suspense fallback={<div className="h-16 bg-linear-to-r from-sky-700 via-teal-600 to-emerald-600" />}>
           <NavbarWithAuth />
         </Suspense>
+
         <div className="flex flex-1 bg-linear-to-br from-sky-200 via-teal-100 to-emerald-200">
-          <Sidebar />
+          <Suspense
+            fallback={
+              <aside className="hidden md:flex w-60 shrink-0 bg-linear-to-b from-slate-900 via-teal-950 to-emerald-950" />
+            }
+          >
+            <Sidebar />
+          </Suspense>
           <main className="flex-1 p-6 sm:p-8">{children}</main>
         </div>
+
         <Footer />
       </body>
-    </html >
+    </html>
   );
 }
