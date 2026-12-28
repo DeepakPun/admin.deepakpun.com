@@ -3,7 +3,7 @@ import { FadeIn } from '@/components/FadeIn';
 
 export default function HomePage() {
   return (
-    <div className="max-w-7xl space-y-6">
+    <div className="max-w-360 mx-auto space-y-6">
       <FadeIn>
         <div className="rounded-xl bg-linear-to-r from-sky-600 via-teal-600 to-emerald-600 p-6 text-white shadow-md">
           <h1 className="text-2xl font-bold">Welcome back, Deepak</h1>

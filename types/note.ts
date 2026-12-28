@@ -1,12 +1,37 @@
 import { ObjectId } from 'mongodb';
 
-export interface Note {
-    _id?: ObjectId;
-    slug: string;        // e.g., "docker-nginx-setup"
+export interface NoteContent {
     title: string;
-    content: string;     // Raw Markdown body
+    description: string;
+    content: string; // Raw Markdown body (without frontmatter)
+}
+
+export interface NoteDocument {
+    _id?: ObjectId;
+    slug: string;          // e.g., "capstone-02-serverless-aws"
+    translations: {
+        en: NoteContent;
+        ne?: NoteContent;
+    };
+    heroImage: string;     // e.g., "/images/default.jpg" or full URL
+    featured: boolean;
+    isPublished: boolean;
     tags: string[];
-    published: boolean;
-    createdAt: Date;
-    updatedAt: Date;
+    pubDate: Date;
+    updatedDate: Date;
+}
+
+export interface SerializedNote {
+    _id: string;
+    slug: string;
+    translations: {
+        en: NoteContent;
+        ne?: NoteContent;
+    };
+    heroImage: string;
+    featured: boolean;
+    isPublished: boolean;
+    tags: string[];
+    pubDate: string;
+    updatedDate: string;
 }
