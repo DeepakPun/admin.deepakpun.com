@@ -1,9 +1,9 @@
 import {
     LayoutDashboard,
     FileText,
-    Newspaper,
-    FolderGit2,
-    UserCheck,
+    // Newspaper,
+    // FolderGit2,
+    // UserCheck,
     LucideIcon,
 } from 'lucide-react';
 
@@ -26,6 +26,6 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
     { label: 'Dashboard', href: '/', icon: LayoutDashboard },
     { label: 'Notes', href: '/notes', icon: FileText },
     // { label: 'Posts', href: '/posts', icon: Newspaper },
-    { label: 'Projects', href: '/projects', icon: FolderGit2 },
-    { label: 'Resume', href: '/resume', icon: UserCheck },
+    // { label: 'Projects', href: '/projects', icon: FolderGit2 },
+    // { label: 'Resume', href: '/resume', icon: UserCheck },
 ];
