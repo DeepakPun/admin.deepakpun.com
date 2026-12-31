@@ -102,7 +102,7 @@ export function MarkdownContent({ content }: { content?: string }) {
                         </td>
                     ),
                     img: ({ src, alt }) => {
-                        const resolvedSrc = resolveNoteImageSrc(src);
+                        const resolvedSrc = typeof src === 'string' ? resolveNoteImageSrc(src) : null;
                         if (!resolvedSrc) return null;
                         return (
                             // eslint-disable-next-line @next/next/no-img-element
