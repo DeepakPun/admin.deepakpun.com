@@ -23,7 +23,6 @@ import { auth } from '@/auth';
 import { NoteDocument } from '@/types/note';
 import { toggleNotePublish, deleteNote } from '@/actions/notes';
 import { FadeIn } from '@/components/FadeIn';
-import { NotesSearch } from '@/components/NotesSearch';
 
 const PAGE_SIZE = 4;
 
@@ -62,7 +61,10 @@ const statusLabels: Record<StatusFilter, string> = {
     bilingual: 'Bilingual Notes',
 };
 
-function getPageNumbers(currentPage: number, totalPages: number): Array<number | 'ellipsis'> {
+function getPageNumbers(
+    currentPage: number,
+    totalPages: number,
+): Array<number | 'ellipsis'> {
     if (totalPages <= 7) {
         return Array.from({ length: totalPages }, (_, i) => i + 1);
     }
@@ -70,9 +72,25 @@ function getPageNumbers(currentPage: number, totalPages: number): Array<number |
         return [1, 2, 3, 4, 5, 'ellipsis', totalPages];
     }
     if (currentPage >= totalPages - 3) {
-        return [1, 'ellipsis', totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
+        return [
+            1,
+            'ellipsis',
+            totalPages - 4,
+            totalPages - 3,
+            totalPages - 2,
+            totalPages - 1,
+            totalPages,
+        ];
     }
-    return [1, 'ellipsis', currentPage - 1, currentPage, currentPage + 1, 'ellipsis', totalPages];
+    return [
+        1,
+        'ellipsis',
+        currentPage - 1,
+        currentPage,
+        currentPage + 1,
+        'ellipsis',
+        totalPages,
+    ];
 }
 
 function MetricCard({
@@ -92,7 +110,9 @@ function MetricCard({
         'block rounded-xl border border-teal-200/80 bg-white/85 p-5 shadow-2xs backdrop-blur-xs';
     const content = (
         <>
-            <p className={`text-xs font-semibold uppercase tracking-wider ${labelClassName}`}>
+            <p
+                className={`text-xs font-semibold uppercase tracking-wider ${labelClassName}`}
+            >
                 {label}
             </p>
             <p className={`mt-2 text-3xl font-bold ${valueClassName}`}>{value}</p>
@@ -100,7 +120,10 @@ function MetricCard({
     );
 
     return href ? (
-        <Link href={href} className={`${className} transition-colors hover:border-teal-400`}>
+        <Link
+            href={href}
+            className={`${className} transition-colors hover:border-teal-400`}
+        >
             {content}
         </Link>
     ) : (
@@ -108,9 +131,12 @@ function MetricCard({
     );
 }
 
-async function NotesConsole({ searchParams }: { searchParams: Promise<NotesSearchParams> }) {
+async function NotesConsole({
+    searchParams,
+}: {
+    searchParams: Promise<NotesSearchParams>;
+}) {
     await connection();
-
     const params = await searchParams;
     const [session, client] = await Promise.all([auth(), clientPromise]);
 
@@ -121,12 +147,16 @@ async function NotesConsole({ searchParams }: { searchParams: Promise<NotesSearc
         session.user.email.toLowerCase() === adminEmail.toLowerCase(),
     );
 
-    const requestedStatus: StatusFilter = (
-        ['published', 'draft', 'featured', 'bilingual'] as string[]
-    ).includes(params.status ?? '')
+    const allowedStatuses: StatusFilter[] = isAdmin
+        ? ['published', 'draft', 'featured', 'bilingual']
+        : ['published', 'featured', 'bilingual'];
+
+    const status: StatusFilter = allowedStatuses.includes(
+        params.status as StatusFilter,
+    )
         ? (params.status as StatusFilter)
         : 'all';
-    const status: StatusFilter = !isAdmin && requestedStatus === 'draft' ? 'all' : requestedStatus;
+
     const query = (params.q ?? '').trim().slice(0, 100);
     const parsedPage = Number.parseInt(params.page ?? '1', 10);
     const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
@@ -150,46 +180,64 @@ async function NotesConsole({ searchParams }: { searchParams: Promise<NotesSearc
 
     const filter: Record<string, unknown> = {};
 
-    if (!isAdmin || status === 'published') {
+    if (!isAdmin) {
+        filter.isPublished = true;
+    } else if (status === 'published') {
         filter.isPublished = true;
     } else if (status === 'draft') {
         filter.isPublished = false;
     }
+
     if (status === 'featured') {
         filter.featured = true;
     }
+
     if (status === 'bilingual') {
         filter['translations.ne.title'] = { $exists: true, $nin: [null, ''] };
     }
+
     if (query) {
         const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         const regex = { $regex: escaped, $options: 'i' };
-        filter.$or = [{ 'translations.en.title': regex }, { slug: regex }, { tags: regex }];
+        filter.$or = [
+            { 'translations.en.title': regex },
+            { slug: regex },
+            { tags: regex },
+        ];
     }
 
     const collection = client.db('deepak_cms').collection<NoteDocument>('notes');
     const mongoFilter = filter as Filter<NoteDocument>;
+    const metricsMatch = isAdmin ? {} : { isPublished: true };
 
     const [notes, filteredTotal, metricsResult] = await Promise.all([
         collection
-            .find<NoteListItem>(mongoFilter, {
-                projection: {
-                    slug: 1,
-                    pubDate: 1,
-                    featured: 1,
-                    isPublished: 1,
-                    'translations.en.title': 1,
-                    'translations.ne.title': 1,
+            .aggregate<NoteListItem>([
+                { $match: mongoFilter as Record<string, unknown> },
+                {
+                    $addFields: {
+                        featuredRank: { $cond: ['$featured', 1, 0] },
+                    },
                 },
-            })
-            .sort({ pubDate: -1, _id: -1 })
-            .skip((page - 1) * PAGE_SIZE)
-            .limit(PAGE_SIZE)
+                { $sort: { featuredRank: -1, pubDate: -1, _id: -1 } },
+                { $skip: (page - 1) * PAGE_SIZE },
+                { $limit: PAGE_SIZE },
+                {
+                    $project: {
+                        slug: 1,
+                        pubDate: 1,
+                        featured: 1,
+                        isPublished: 1,
+                        'translations.en.title': 1,
+                        'translations.ne.title': 1,
+                    },
+                },
+            ])
             .toArray(),
         collection.countDocuments(mongoFilter),
         collection
             .aggregate<NoteMetrics>([
-                { $match: isAdmin ? {} : { isPublished: true } },
+                { $match: metricsMatch },
                 {
                     $group: {
                         _id: null,
@@ -226,12 +274,13 @@ async function NotesConsole({ searchParams }: { searchParams: Promise<NotesSearc
         featured: 0,
         bilingual: 0,
     };
-    const draftCount = metrics.total - metrics.published;
-
+    const draftCount = isAdmin ? metrics.total - metrics.published : 0;
     const totalPages = Math.max(1, Math.ceil(filteredTotal / PAGE_SIZE));
+
     if (page > totalPages) {
         redirect(buildNotesHref({ page: totalPages }));
     }
+
     const showingFrom = filteredTotal === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
     const showingTo = Math.min(page * PAGE_SIZE, filteredTotal);
 
@@ -239,14 +288,14 @@ async function NotesConsole({ searchParams }: { searchParams: Promise<NotesSearc
         { value: 'all', label: 'All', count: metrics.total },
         { value: 'published', label: 'Published', count: metrics.published },
         ...(isAdmin
-            ? [{ value: 'draft' as StatusFilter, label: 'Drafts', count: draftCount }]
+            ? [{ value: 'draft' as const, label: 'Drafts', count: draftCount }]
             : []),
         { value: 'featured', label: 'Featured', count: metrics.featured },
         { value: 'bilingual', label: 'Bilingual', count: metrics.bilingual },
     ];
 
     return (
-        <div className="max-w-360 mx-auto space-y-6">
+        <div className="mx-auto max-w-360 space-y-6">
             {/* Header Banner */}
             <FadeIn>
                 <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-linear-to-r from-sky-600 via-teal-600 to-emerald-600 p-6 text-white shadow-md">
@@ -256,7 +305,6 @@ async function NotesConsole({ searchParams }: { searchParams: Promise<NotesSearc
                             Manage bilingual notes for https://notes.deepakpun.com
                         </p>
                     </div>
-
                     {isAdmin && (
                         <Link
                             href="/notes/new"
@@ -271,7 +319,10 @@ async function NotesConsole({ searchParams }: { searchParams: Promise<NotesSearc
 
             {/* Top Metrics Row */}
             <FadeIn delay={0.08}>
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div
+                    className={`grid gap-4 sm:grid-cols-2 ${isAdmin ? 'lg:grid-cols-4' : 'lg:grid-cols-3'
+                        }`}
+                >
                     <MetricCard
                         label="Total Notes"
                         value={metrics.total}
@@ -286,13 +337,15 @@ async function NotesConsole({ searchParams }: { searchParams: Promise<NotesSearc
                         labelClassName="text-emerald-700"
                         valueClassName="text-emerald-700"
                     />
-                    <MetricCard
-                        label="Drafts"
-                        value={draftCount}
-                        href={isAdmin ? buildNotesHref({ status: 'draft' }) : undefined}
-                        labelClassName="text-amber-700"
-                        valueClassName="text-amber-700"
-                    />
+                    {isAdmin && (
+                        <MetricCard
+                            label="Drafts"
+                            value={draftCount}
+                            href={buildNotesHref({ status: 'draft' })}
+                            labelClassName="text-amber-700"
+                            valueClassName="text-amber-700"
+                        />
+                    )}
                     <MetricCard
                         label="EN + NE Bilingual"
                         value={metrics.bilingual}
@@ -307,42 +360,81 @@ async function NotesConsole({ searchParams }: { searchParams: Promise<NotesSearc
             <FadeIn delay={0.14}>
                 <div className="overflow-hidden rounded-xl border border-teal-200/80 bg-white/90 shadow-xs backdrop-blur-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-6 py-4">
-                        <h2 className="text-base font-semibold text-slate-900">
-                            {query ? 'Search Results' : statusLabels[status]}
-                            <span className="ml-2 text-sm font-normal text-slate-500">
+                        <div>
+                            <h2 className="text-base font-semibold text-slate-900">
+                                {query ? 'Search Results' : statusLabels[status]}
+                            </h2>
+                            <p className="mt-0.5 text-xs text-slate-500">
                                 Showing {showingFrom}–{showingTo} of {filteredTotal}
-                            </span>
-                        </h2>
+                            </p>
+                        </div>
+
                         {!isAdmin && (
-                            <span className="text-xs font-medium text-slate-500">
-                                Guest Preview: sign in as Admin to modify
+                            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
+                                Read-only view: sign in as Admin to manage notes
                             </span>
                         )}
                     </div>
 
                     {/* Filter Tabs + Search */}
-                    <div className="flex flex-col gap-3 border-b border-slate-200 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
-                        <nav className="flex flex-wrap gap-2" aria-label="Note filters">
-                            {tabs.map((tab) => (
-                                <Link
-                                    key={tab.value}
-                                    href={buildNotesHref({ status: tab.value })}
-                                    aria-current={status === tab.value ? 'page' : undefined}
-                                    className={
-                                        status === tab.value
-                                            ? 'inline-flex items-center gap-1.5 rounded-full bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white'
-                                            : 'inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-teal-400 hover:text-teal-800'
-                                    }
-                                >
-                                    {tab.label}
-                                    <span className={status === tab.value ? 'text-teal-100' : 'text-slate-400'}>
-                                        {tab.count}
-                                    </span>
-                                </Link>
-                            ))}
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-6 py-4">
+                        <nav className="flex flex-wrap items-center gap-2">
+                            {tabs.map((tab) => {
+                                const isActive = tab.value === status;
+                                return (
+                                    <Link
+                                        key={tab.value}
+                                        href={buildNotesHref({ status: tab.value })}
+                                        className={
+                                            isActive
+                                                ? 'inline-flex items-center gap-2 rounded-full bg-teal-600 px-3 py-1.5 text-sm font-semibold text-white'
+                                                : 'inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50'
+                                        }
+                                    >
+                                        {tab.label}
+                                        <span
+                                            className={
+                                                isActive
+                                                    ? 'rounded-full bg-white/20 px-1.5 text-xs'
+                                                    : 'rounded-full bg-slate-100 px-1.5 text-xs text-slate-600'
+                                            }
+                                        >
+                                            {tab.count}
+                                        </span>
+                                    </Link>
+                                );
+                            })}
                         </nav>
 
-                        <NotesSearch initialQuery={query} status={status} />
+                        <div className="flex flex-wrap items-center gap-2">
+                            {(status !== 'all' || query) && (
+                                <Link
+                                    href="/notes"
+                                    className="text-sm font-medium text-teal-700 hover:text-teal-900"
+                                >
+                                    Clear
+                                </Link>
+                            )}
+
+                            <form action="/notes" method="get" className="flex items-center gap-2">
+                                {status !== 'all' && (
+                                    <input type="hidden" name="status" value={status} />
+                                )}
+                                <input
+                                    type="search"
+                                    name="q"
+                                    defaultValue={query}
+                                    placeholder="Search title, slug, or tag"
+                                    className="h-9 w-56 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-teal-500"
+                                />
+                                <button
+                                    type="submit"
+                                    className="h-9 cursor-pointer rounded-lg bg-teal-600 px-3 text-sm font-semibold text-white transition-colors hover:bg-teal-700"
+                                >
+                                    Search
+                                </button>
+                            </form>
+                        </div>
                     </div>
 
                     {notes.length === 0 ? (
@@ -356,13 +448,13 @@ async function NotesConsole({ searchParams }: { searchParams: Promise<NotesSearc
                             {query || status !== 'all' ? (
                                 <Link
                                     href="/notes"
-                                    className="mt-2 inline-block text-xs font-medium text-teal-700 underline underline-offset-4 hover:text-teal-900"
+                                    className="mt-2 inline-block text-sm font-medium text-teal-700 hover:text-teal-900"
                                 >
                                     Clear search and filters
                                 </Link>
                             ) : (
                                 <p className="mt-1 text-xs text-slate-500">
-                                    Click &ldquo;New Note&rdquo; above once the editor route is wired up.
+                                    Click “New Note” above once the editor route is wired up.
                                 </p>
                             )}
                         </div>
@@ -375,100 +467,111 @@ async function NotesConsole({ searchParams }: { searchParams: Promise<NotesSearc
                                 return (
                                     <div
                                         key={id}
-                                        className="flex flex-col gap-3 px-5 py-3 transition-colors odd:bg-white even:bg-linear-to-r even:from-sky-100/85 even:via-teal-100/80 even:to-emerald-100/85 hover:bg-sky-200/60 md:flex-row md:items-center"
+                                        className="flex flex-wrap items-center justify-between gap-4 px-6 py-4"
                                     >
-                                        <div className="min-w-0 flex-1 space-y-1">
-                                            <div className="flex items-center gap-2">
-                                                <h3 className="font-semibold text-slate-900">
-                                                    <Link
-                                                        href={`/notes/${id}`}
-                                                        prefetch={false}
-                                                        title={note.translations.en.title}
-                                                        className="block truncate rounded-sm transition-colors hover:text-teal-700 hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
-                                                    >
+                                        <div className="flex min-w-0 items-start gap-3">
+                                            <FileText className="mt-1 h-5 w-5 shrink-0 text-teal-600" />
+                                            <div className="min-w-0">
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <h3 className="font-semibold text-slate-900">
                                                         {note.translations.en.title}
-                                                    </Link>
-                                                </h3>
-                                                {note.featured && (
-                                                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text- font-semibold text-amber-800">
-                                                        <Star className="h-3 w-3 fill-amber-500 text-amber-500" />
-                                                        Featured
-                                                    </span>
-                                                )}
-                                            </div>
+                                                    </h3>
+                                                    {note.featured && (
+                                                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
+                                                            <Star className="h-3 w-3" />
+                                                            Featured
+                                                        </span>
+                                                    )}
+                                                </div>
 
-                                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-                                                <span className="max-w-full truncate font-mono text-teal-700 sm:max-w-md">
+                                                <p className="mt-0.5 text-xs text-slate-500">
                                                     /notes/{note.slug}
-                                                </span>
-                                                <span>
-                                                    {new Date(note.pubDate).toLocaleDateString('en-US', {
-                                                        month: 'short',
-                                                        day: 'numeric',
-                                                        year: 'numeric',
-                                                    })}
-                                                </span>
-                                                <span className="inline-flex items-center gap-1 font-medium text-sky-700">
-                                                    <Globe className="h-3 w-3" />
-                                                    EN {hasNepali ? '+ NE' : 'only'}
-                                                </span>
+                                                </p>
+
+                                                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                                                    <span className="inline-flex items-center gap-1 text-slate-500">
+                                                        <Clock className="h-3.5 w-3.5" />
+                                                        {new Date(note.pubDate).toLocaleDateString(
+                                                            'en-US',
+                                                            {
+                                                                month: 'short',
+                                                                day: 'numeric',
+                                                                year: 'numeric',
+                                                            },
+                                                        )}
+                                                    </span>
+
+                                                    <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2 py-0.5 font-medium text-sky-800">
+                                                        <Globe className="h-3 w-3" />
+                                                        EN {hasNepali ? '+ NE' : 'only'}
+                                                    </span>
+
+                                                    {note.isPublished ? (
+                                                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 font-medium text-emerald-800">
+                                                            <CheckCircle2 className="h-3 w-3" />
+                                                            Published
+                                                        </span>
+                                                    ) : (
+                                                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-800">
+                                                            <Clock className="h-3 w-3" />
+                                                            Draft
+                                                        </span>
+                                                    )}
+                                                </div>
                                             </div>
                                         </div>
 
-                                        <div className="flex shrink-0 flex-wrap items-center gap-2">
-                                            {note.isPublished ? (
-                                                <span className="inline-flex min-w-24 items-center justify-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">
-                                                    <CheckCircle2 className="h-3.5 w-3.5" />
-                                                    Published
-                                                </span>
-                                            ) : (
-                                                <span className="inline-flex min-w-24 items-center justify-center gap-1 rounded-full bg-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700">
-                                                    <Clock className="h-3.5 w-3.5" />
-                                                    Draft
-                                                </span>
-                                            )}
+                                        <div className="flex items-center gap-2">
+                                            {/* Read button available to everyone */}
+                                            <Link
+                                                href={`/notes/${id}`}
+                                                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                                            >
+                                                <BookOpen className="h-4 w-4" />
+                                                Read
+                                            </Link>
 
                                             {isAdmin && (
                                                 <>
+                                                    <Link
+                                                        href={`/notes/${id}/edit`}
+                                                        title="Edit"
+                                                        aria-label="Edit"
+                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 transition-colors hover:bg-slate-50"
+                                                    >
+                                                        <Pencil className="h-4 w-4" />
+                                                    </Link>
+
                                                     <form
                                                         action={async () => {
                                                             'use server';
-                                                            await toggleNotePublish(id, !note.isPublished);
+                                                            await toggleNotePublish(
+                                                                id,
+                                                                !note.isPublished,
+                                                            );
                                                         }}
                                                     >
                                                         <button
                                                             type="submit"
-                                                            title={note.isPublished ? 'Unpublish' : 'Publish'}
-                                                            aria-label={note.isPublished ? 'Unpublish' : 'Publish'}
+                                                            title={
+                                                                note.isPublished
+                                                                    ? 'Unpublish'
+                                                                    : 'Publish'
+                                                            }
+                                                            aria-label={
+                                                                note.isPublished
+                                                                    ? 'Unpublish'
+                                                                    : 'Publish'
+                                                            }
                                                             className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 transition-colors hover:bg-slate-50"
                                                         >
                                                             {note.isPublished ? (
-                                                                <EyeOff className="h-4 w-4 text-amber-600" />
+                                                                <EyeOff className="h-4 w-4" />
                                                             ) : (
-                                                                <Eye className="h-4 w-4 text-emerald-600" />
+                                                                <Eye className="h-4 w-4" />
                                                             )}
                                                         </button>
                                                     </form>
-
-                                                    <Link
-                                                        href={`/notes/${id}`}
-                                                        prefetch={false}
-                                                        title="Preview Note"
-                                                        aria-label="Preview Note"
-                                                        className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-sky-300 bg-sky-50 text-sky-900 transition-colors hover:bg-sky-100"
-                                                    >
-                                                        <BookOpen className="h-4 w-4" />
-                                                    </Link>
-
-                                                    <Link
-                                                        href={`/notes/${id}/edit`}
-                                                        prefetch={false}
-                                                        title="Edit Note"
-                                                        aria-label="Edit Note"
-                                                        className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-teal-300 bg-teal-50 text-teal-900 transition-colors hover:bg-teal-100"
-                                                    >
-                                                        <Pencil className="h-4 w-4" />
-                                                    </Link>
 
                                                     <form
                                                         action={async () => {
@@ -478,9 +581,9 @@ async function NotesConsole({ searchParams }: { searchParams: Promise<NotesSearc
                                                     >
                                                         <button
                                                             type="submit"
-                                                            title="Delete Note"
-                                                            aria-label="Delete Note"
-                                                            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-700 transition-colors hover:bg-red-100"
+                                                            title="Delete"
+                                                            aria-label="Delete"
+                                                            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-red-200 bg-white text-red-600 transition-colors hover:bg-red-50"
                                                         >
                                                             <Trash2 className="h-4 w-4" />
                                                         </button>
@@ -496,21 +599,22 @@ async function NotesConsole({ searchParams }: { searchParams: Promise<NotesSearc
 
                     {/* Pagination */}
                     {totalPages > 1 && (
-                        <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-200 px-5 py-4 sm:flex-row">
-                            <p className="text-xs text-slate-500">
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-6 py-4">
+                            <p className="text-sm text-slate-600">
                                 Page {page} of {totalPages}
                             </p>
-                            <nav className="flex items-center gap-1" aria-label="Notes pagination">
+
+                            <div className="flex items-center gap-1">
                                 {page > 1 ? (
                                     <Link
                                         href={buildNotesHref({ page: page - 1 })}
                                         aria-label="Previous page"
-                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 transition-colors hover:border-teal-400 hover:text-teal-800"
+                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 transition-colors hover:bg-slate-50"
                                     >
                                         <ChevronLeft className="h-4 w-4" />
                                     </Link>
                                 ) : (
-                                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-300">
+                                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-300">
                                         <ChevronLeft className="h-4 w-4" />
                                     </span>
                                 )}
@@ -527,7 +631,7 @@ async function NotesConsole({ searchParams }: { searchParams: Promise<NotesSearc
                                         <span
                                             key={item}
                                             aria-current="page"
-                                            className="inline-flex h-8 min-w-8 items-center justify-center rounded-lg border border-teal-600 bg-teal-600 px-2 text-sm font-semibold text-white"
+                                            className="inline-flex h-8 min-w-8 items-center justify-center rounded-lg bg-teal-600 px-2 text-sm font-semibold text-white"
                                         >
                                             {item}
                                         </span>
@@ -535,7 +639,7 @@ async function NotesConsole({ searchParams }: { searchParams: Promise<NotesSearc
                                         <Link
                                             key={item}
                                             href={buildNotesHref({ page: item })}
-                                            className="inline-flex h-8 min-w-8 items-center justify-center rounded-lg border border-slate-300 bg-white px-2 text-sm text-slate-700 transition-colors hover:border-teal-400 hover:text-teal-800"
+                                            className="inline-flex h-8 min-w-8 items-center justify-center rounded-lg border border-slate-300 bg-white px-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
                                         >
                                             {item}
                                         </Link>
@@ -546,16 +650,16 @@ async function NotesConsole({ searchParams }: { searchParams: Promise<NotesSearc
                                     <Link
                                         href={buildNotesHref({ page: page + 1 })}
                                         aria-label="Next page"
-                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 transition-colors hover:border-teal-400 hover:text-teal-800"
+                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 transition-colors hover:bg-slate-50"
                                     >
                                         <ChevronRight className="h-4 w-4" />
                                     </Link>
                                 ) : (
-                                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-300">
+                                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-300">
                                         <ChevronRight className="h-4 w-4" />
                                     </span>
                                 )}
-                            </nav>
+                            </div>
                         </div>
                     )}
                 </div>
@@ -566,7 +670,7 @@ async function NotesConsole({ searchParams }: { searchParams: Promise<NotesSearc
 
 function NotesConsoleFallback() {
     return (
-        <div className="max-w-360 mx-auto space-y-6" aria-busy="true">
+        <div className="mx-auto max-w-360 space-y-6">
             <div className="rounded-xl bg-linear-to-r from-sky-600 via-teal-600 to-emerald-600 p-6 text-white shadow-md">
                 <h1 className="text-2xl font-bold">Notes Console</h1>
                 <p className="mt-1 text-sm text-teal-100">Loading notes console...</p>
@@ -576,21 +680,18 @@ function NotesConsoleFallback() {
                 {[1, 2, 3, 4].map((item) => (
                     <div
                         key={item}
-                        className="rounded-xl border border-teal-200/80 bg-white/85 p-5 shadow-2xs backdrop-blur-xs"
-                    >
-                        <div className="h-3 w-24 animate-pulse rounded bg-slate-200" />
-                        <div className="mt-3 h-8 w-12 animate-pulse rounded bg-slate-200" />
-                    </div>
+                        className="h-24 animate-pulse rounded-xl border border-teal-200/80 bg-white/85 p-5"
+                    />
                 ))}
             </div>
 
-            <div className="rounded-xl border border-teal-200/80 bg-white/90 p-5 shadow-xs backdrop-blur-xs">
-                <div className="h-4 w-40 animate-pulse rounded bg-slate-200" />
-                <div className="mt-5 space-y-2">
-                    {[1, 2, 3, 4, 5].map((item) => (
-                        <div key={item} className="h-14 animate-pulse rounded-lg bg-slate-100" />
-                    ))}
-                </div>
+            <div className="overflow-hidden rounded-xl border border-teal-200/80 bg-white/90 shadow-xs">
+                {[1, 2, 3, 4, 5].map((item) => (
+                    <div
+                        key={item}
+                        className="h-16 animate-pulse border-b border-slate-200 px-6 py-4 last:border-b-0"
+                    />
+                ))}
             </div>
         </div>
     );
