@@ -1,22 +1,17 @@
-import { ArrowLeft, ArrowUpRight, Compass } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Compass, Plus } from 'lucide-react';
 import { FadeIn } from '@/components/FadeIn';
+import { PageHeader } from '@/components/PageHeader';
 
 export default function HomePage() {
   return (
     <div className="max-w-360 mx-auto space-y-6">
       <FadeIn>
-        <div className="rounded-xl bg-linear-to-r from-sky-600 via-teal-600 to-emerald-600 p-6 text-white shadow-md">
-          <h1 className="text-2xl font-bold">
-            Welcome back,{' '}
-            <span className="inline-block rounded-lg bg-white/15 px-2.5 py-0.5 text-teal-50 ring-1 ring-white/25 backdrop-blur-xs">
-              Deepak
-            </span>
-          </h1>
-
-          <p className="mt-1 text-sm text-teal-100">
-            Your centralized control panel for deepakpun.com and https://deepakpun.com.
-          </p>
-        </div>
+        <PageHeader
+          title="Dashboard"
+          description="Manage your content, notes, and resume from one place."
+          variant="sky"
+          action={{ href: '/notes/new', label: 'New Note', icon: Plus }}
+        />
       </FadeIn>
 
       <FadeIn delay={0.1}>

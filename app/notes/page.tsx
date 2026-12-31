@@ -23,6 +23,7 @@ import { auth } from '@/auth';
 import { NoteDocument } from '@/types/note';
 import { toggleNotePublish, deleteNote } from '@/actions/notes';
 import { FadeIn } from '@/components/FadeIn';
+import { PageHeader } from '@/components/PageHeader';
 
 const PAGE_SIZE = 4;
 
@@ -260,40 +261,22 @@ async function NotesConsole({
         <div className="mx-auto w-full min-w-0 max-w-360 space-y-2 overflow-x-clip sm:space-y-6">
             {/* Header Banner */}
             <FadeIn>
-                <div className="relative flex w-full min-w-0 max-w-full flex-wrap items-start justify-between gap-3 overflow-hidden rounded-2xl bg-linear-to-r from-slate-900 via-teal-800 to-emerald-700 p-4 text-white shadow-lg shadow-teal-950/20 ring-1 ring-white/10 sm:flex-nowrap sm:items-center sm:gap-4 sm:p-6">
-                    <div aria-hidden="true" className="pointer-events-none absolute -top-16 -right-10 h-44 w-44 rounded-full bg-teal-300/20 blur-3xl" />
-                    <div aria-hidden="true" className="pointer-events-none absolute -bottom-20 left-1/3 h-40 w-40 rounded-full bg-emerald-300/10 blur-3xl" />
-
-                    <div className="relative z-10 min-w-0 flex-1">
-                        {/* <p className="text- font-semibold tracking-[0.18em] text-teal-200/90 uppercase">
-                            Deepak CMS
-                        </p> */}
-                        <h1 className="mt-1 text-lg font-bold tracking-tight sm:text-2xl">
-                            Notes Console
-                        </h1>
-                        <p className="mt-1 text- leading-snug text-teal-100/90 sm:text-sm">
-                            Manage <span className='hidden md:inline'>bilingual</span> notes for{' '}
-                            <a
-                                href="https://notes.deepakpun.com"
-                                target="_blank"
-                                rel="noreferrer"
-                                className="font-medium break-all text-white underline decoration-teal-300/50 underline-offset-4 transition-colors hover:decoration-white"
-                            >
+                <PageHeader
+                    title="Notes Console"
+                    description={
+                        <>
+                            Manage <span className="hidden md:inline">bilingual</span> notes for{' '}
+                            <a href="https://notes.deepakpun.com" target="_blank" rel="noreferrer">
                                 https://notes.deepakpun.com
                             </a>
-                        </p>
-                    </div>
-
-                    {isAdmin && (
-                        <Link
-                            href="/notes/new"
-                            className="relative z-10 inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-sm font-semibold text-teal-900 shadow-sm ring-1 ring-black/5 transition hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:gap-2 sm:px-4 sm:py-2.5"
-                        >
-                            <Plus className="h-4 w-4" />
-                            New Note
-                        </Link>
-                    )}
-                </div>
+                        </>
+                    }
+                    action={
+                        isAdmin
+                            ? { href: '/notes/new', label: 'New Note', icon: Plus }
+                            : undefined
+                    }
+                />
             </FadeIn>
 
             {/* Notes List */}
@@ -615,24 +598,7 @@ async function NotesConsole({
 }
 
 function NotesConsoleFallback() {
-    return (
-        <div className="relative w-full min-w-0 max-w-full overflow-hidden rounded-2xl bg-linear-to-r from-slate-900 via-teal-800 to-emerald-700 p-4 text-white shadow-lg shadow-teal-950/20 ring-1 ring-white/10 sm:p-6">
-            <div aria-hidden="true" className="pointer-events-none absolute -top-16 -right-10 h-44 w-44 rounded-full bg-teal-300/20 blur-3xl" />
-            <div aria-hidden="true" className="pointer-events-none absolute -bottom-20 left-1/3 h-40 w-40 rounded-full bg-emerald-300/10 blur-3xl" />
-
-            <div className="relative z-10 min-w-0">
-                <p className="text- font-semibold tracking-[0.18em] text-teal-200/90 uppercase">
-                    Deepak CMS
-                </p>
-                <h1 className="mt-1 text-lg font-bold tracking-tight sm:text-2xl">
-                    Notes Console
-                </h1>
-                <p className="mt-1 text- text-teal-100/90 sm:text-sm">
-                    Loading notes console...
-                </p>
-            </div>
-        </div>
-    );
+    return <PageHeader title="Notes Console" description="Loading notes console..." />
 }
 
 export default function NotesPage({
