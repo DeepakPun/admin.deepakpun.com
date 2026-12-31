@@ -43,7 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <NavbarWithAuth />
         </Suspense>
 
-        <div className="flex flex-1 bg-linear-to-br from-sky-200 via-teal-100 to-emerald-200">
+        <div className="flex w-full min-w-0 flex-1 bg-linear-to-br from-sky-200 via-teal-100 to-emerald-200">
           <Suspense
             fallback={
               <aside className="hidden md:flex w-60 shrink-0 bg-linear-to-b from-slate-900 via-teal-950 to-emerald-950" />
@@ -51,7 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           >
             <Sidebar />
           </Suspense>
-          <main className="flex-1 p-6 sm:p-8">{children}</main>
+          <main className="min-w-0 flex-1 p-6 sm:p-8">{children}</main>
         </div>
 
         <Footer />
@@ -59,4 +59,3 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     </html>
   );
 }
-

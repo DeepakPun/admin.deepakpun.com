@@ -93,44 +93,6 @@ function getPageNumbers(
     ];
 }
 
-function MetricCard({
-    label,
-    value,
-    href,
-    labelClassName,
-    valueClassName,
-}: {
-    label: string;
-    value: number;
-    href?: string;
-    labelClassName: string;
-    valueClassName: string;
-}) {
-    const className =
-        'block rounded-xl border border-teal-200/80 bg-white/85 p-5 shadow-2xs backdrop-blur-xs';
-    const content = (
-        <>
-            <p
-                className={`text-xs font-semibold uppercase tracking-wider ${labelClassName}`}
-            >
-                {label}
-            </p>
-            <p className={`mt-2 text-3xl font-bold ${valueClassName}`}>{value}</p>
-        </>
-    );
-
-    return href ? (
-        <Link
-            href={href}
-            className={`${className} transition-colors hover:border-teal-400`}
-        >
-            {content}
-        </Link>
-    ) : (
-        <div className={className}>{content}</div>
-    );
-}
-
 async function NotesConsole({
     searchParams,
 }: {
@@ -295,20 +257,37 @@ async function NotesConsole({
     ];
 
     return (
-        <div className="mx-auto max-w-360 space-y-6">
+        <div className="mx-auto w-full min-w-0 max-w-360 space-y-2 overflow-x-clip sm:space-y-6">
             {/* Header Banner */}
             <FadeIn>
-                <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-linear-to-r from-sky-600 via-teal-600 to-emerald-600 p-6 text-white shadow-md">
-                    <div>
-                        <h1 className="text-2xl font-bold">Notes Console</h1>
-                        <p className="mt-1 text-sm text-teal-100">
-                            Manage bilingual notes for https://notes.deepakpun.com
+                <div className="relative flex w-full min-w-0 max-w-full flex-wrap items-start justify-between gap-3 overflow-hidden rounded-2xl bg-linear-to-r from-slate-900 via-teal-800 to-emerald-700 p-4 text-white shadow-lg shadow-teal-950/20 ring-1 ring-white/10 sm:flex-nowrap sm:items-center sm:gap-4 sm:p-6">
+                    <div aria-hidden="true" className="pointer-events-none absolute -top-16 -right-10 h-44 w-44 rounded-full bg-teal-300/20 blur-3xl" />
+                    <div aria-hidden="true" className="pointer-events-none absolute -bottom-20 left-1/3 h-40 w-40 rounded-full bg-emerald-300/10 blur-3xl" />
+
+                    <div className="relative z-10 min-w-0 flex-1">
+                        {/* <p className="text- font-semibold tracking-[0.18em] text-teal-200/90 uppercase">
+                            Deepak CMS
+                        </p> */}
+                        <h1 className="mt-1 text-lg font-bold tracking-tight sm:text-2xl">
+                            Notes Console
+                        </h1>
+                        <p className="mt-1 text- leading-snug text-teal-100/90 sm:text-sm">
+                            Manage <span className='hidden md:inline'>bilingual</span> notes for{' '}
+                            <a
+                                href="https://notes.deepakpun.com"
+                                target="_blank"
+                                rel="noreferrer"
+                                className="font-medium break-all text-white underline decoration-teal-300/50 underline-offset-4 transition-colors hover:decoration-white"
+                            >
+                                https://notes.deepakpun.com
+                            </a>
                         </p>
                     </div>
+
                     {isAdmin && (
                         <Link
                             href="/notes/new"
-                            className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-teal-900 shadow-xs transition-colors hover:bg-teal-50"
+                            className="relative z-10 inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-sm font-semibold text-teal-900 shadow-sm ring-1 ring-black/5 transition hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:gap-2 sm:px-4 sm:py-2.5"
                         >
                             <Plus className="h-4 w-4" />
                             New Note
@@ -317,50 +296,11 @@ async function NotesConsole({
                 </div>
             </FadeIn>
 
-            {/* Top Metrics Row */}
-            <FadeIn delay={0.08}>
-                <div
-                    className={`grid gap-4 sm:grid-cols-2 ${isAdmin ? 'lg:grid-cols-4' : 'lg:grid-cols-3'
-                        }`}
-                >
-                    <MetricCard
-                        label="Total Notes"
-                        value={metrics.total}
-                        href={buildNotesHref({ status: 'all' })}
-                        labelClassName="text-slate-500"
-                        valueClassName="text-slate-900"
-                    />
-                    <MetricCard
-                        label="Published"
-                        value={metrics.published}
-                        href={buildNotesHref({ status: 'published' })}
-                        labelClassName="text-emerald-700"
-                        valueClassName="text-emerald-700"
-                    />
-                    {isAdmin && (
-                        <MetricCard
-                            label="Drafts"
-                            value={draftCount}
-                            href={buildNotesHref({ status: 'draft' })}
-                            labelClassName="text-amber-700"
-                            valueClassName="text-amber-700"
-                        />
-                    )}
-                    <MetricCard
-                        label="EN + NE Bilingual"
-                        value={metrics.bilingual}
-                        href={buildNotesHref({ status: 'bilingual' })}
-                        labelClassName="text-sky-700"
-                        valueClassName="text-sky-700"
-                    />
-                </div>
-            </FadeIn>
-
             {/* Notes List */}
             <FadeIn delay={0.14}>
-                <div className="overflow-hidden rounded-xl border border-teal-200/80 bg-white/90 shadow-xs backdrop-blur-xs">
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-6 py-4">
-                        <div>
+                <div className="w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-teal-200/80 bg-white/90 shadow-xs backdrop-blur-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3 py-3 sm:px-6 sm:py-4">
+                        <div className="min-w-0">
                             <h2 className="text-base font-semibold text-slate-900">
                                 {query ? 'Search Results' : statusLabels[status]}
                             </h2>
@@ -370,15 +310,15 @@ async function NotesConsole({
                         </div>
 
                         {!isAdmin && (
-                            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
+                            <span className="max-w-full rounded-full bg-slate-100 px-2.5 py-1 text- leading-snug font-medium wrap-break-word text-slate-600 sm:px-3 sm:text-xs">
                                 Read-only view: sign in as Admin to manage notes
                             </span>
                         )}
                     </div>
 
-                    {/* Filter Tabs + Search */}
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-6 py-4">
-                        <nav className="flex flex-wrap items-center gap-2">
+                    {/* Filter Tabs + Full-Width Search */}
+                    <div className="min-w-0 space-y-2.5 border-b border-slate-200 px-3 py-3 sm:space-y-3 sm:px-6 sm:py-4">
+                        <nav className="flex w-full min-w-0 max-w-full flex-wrap text-xs items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none sm:flex-wrap sm:gap-2 sm:overflow-visible sm:pb-0 [&::-webkit-scrollbar]:hidden">
                             {tabs.map((tab) => {
                                 const isActive = tab.value === status;
                                 return (
@@ -387,8 +327,8 @@ async function NotesConsole({
                                         href={buildNotesHref({ status: tab.value })}
                                         className={
                                             isActive
-                                                ? 'inline-flex items-center gap-2 rounded-full bg-teal-600 px-3 py-1.5 text-sm font-semibold text-white'
-                                                : 'inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50'
+                                                ? 'inline-flex shrink-0 items-center gap-1.5 rounded-full bg-teal-600 px-2.5 py-1.5 text- font-semibold whitespace-nowrap text-white sm:gap-2 sm:px-3 sm:text-sm'
+                                                : 'inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-300 bg-white px-2.5 py-1.5 text- font-medium whitespace-nowrap text-slate-700 transition-colors hover:bg-slate-50 sm:gap-2 sm:px-3 sm:text-sm'
                                         }
                                     >
                                         {tab.label}
@@ -406,39 +346,36 @@ async function NotesConsole({
                             })}
                         </nav>
 
-                        <div className="flex flex-wrap items-center gap-2">
+                        <form action="/notes" method="get" className="flex w-full min-w-0 max-w-full items-center gap-1.5 sm:gap-2">
+                            {status !== 'all' && (
+                                <input type="hidden" name="status" value={status} />
+                            )}
+                            <input
+                                type="search"
+                                name="q"
+                                defaultValue={query}
+                                placeholder="Search title, slug, or tag"
+                                className="h-10 w-full min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-900 outline-none focus:border-teal-500 sm:px-3"
+                            />
                             {(status !== 'all' || query) && (
                                 <Link
                                     href="/notes"
-                                    className="text-sm font-medium text-teal-700 hover:text-teal-900"
+                                    className="inline-flex h-10 shrink-0 items-center rounded-lg border border-slate-300 bg-white px-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 sm:px-3"
                                 >
                                     Clear
                                 </Link>
                             )}
-
-                            <form action="/notes" method="get" className="flex items-center gap-2">
-                                {status !== 'all' && (
-                                    <input type="hidden" name="status" value={status} />
-                                )}
-                                <input
-                                    type="search"
-                                    name="q"
-                                    defaultValue={query}
-                                    placeholder="Search title, slug, or tag"
-                                    className="h-9 w-56 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-teal-500"
-                                />
-                                <button
-                                    type="submit"
-                                    className="h-9 cursor-pointer rounded-lg bg-teal-600 px-3 text-sm font-semibold text-white transition-colors hover:bg-teal-700"
-                                >
-                                    Search
-                                </button>
-                            </form>
-                        </div>
+                            <button
+                                type="submit"
+                                className="h-10 shrink-0 cursor-pointer rounded-lg bg-teal-600 px-3 text-sm font-semibold text-white transition-colors hover:bg-teal-700 sm:px-4"
+                            >
+                                Search
+                            </button>
+                        </form>
                     </div>
 
                     {notes.length === 0 ? (
-                        <div className="p-12 text-center">
+                        <div className="p-8 text-center sm:p-12">
                             <FileText className="mx-auto h-10 w-10 text-teal-500/70" />
                             <p className="mt-3 text-sm font-medium text-slate-700">
                                 {query || status !== 'all'
@@ -459,85 +396,92 @@ async function NotesConsole({
                             )}
                         </div>
                     ) : (
-                        <div className="divide-y divide-slate-200/80">
+                        <div className="min-w-0 divide-y divide-slate-200/80">
                             {notes.map((note) => {
                                 const id = note._id!.toString();
                                 const hasNepali = Boolean(note.translations.ne?.title);
+                                const pubDate = new Date(note.pubDate);
 
                                 return (
                                     <div
                                         key={id}
-                                        className="flex flex-wrap items-center justify-between gap-4 px-6 py-4"
+                                        className="flex w-full min-w-0 max-w-full flex-col gap-2.5 px-3 py-3 sm:px-6 sm:py-4 lg:flex-row lg:items-center lg:justify-between lg:gap-4"
                                     >
-                                        <div className="flex min-w-0 items-start gap-3">
-                                            <FileText className="mt-1 h-5 w-5 shrink-0 text-teal-600" />
-                                            <div className="min-w-0">
-                                                <div className="flex flex-wrap items-center gap-2">
-                                                    <h3 className="font-semibold text-slate-900">
+                                        {/* Note info: title, slug, then one pill row */}
+                                        <div className="flex min-w-0 flex-1 items-start gap-3">
+                                            <FileText className="mt-1 hidden h-5 w-5 shrink-0 text-teal-600 sm:block" />
+                                            <div className="min-w-0 flex-1">
+                                                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                                                    <h3 className="min-w-0 leading-snug font-semibold wrap-break-word text-slate-900">
                                                         {note.translations.en.title}
                                                     </h3>
                                                     {note.featured && (
-                                                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
-                                                            <Star className="h-3 w-3" />
+                                                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2 py-0.5 text- leading-4 font-bold text-amber-900 shadow-2xs sm:gap-1.5 sm:px-3 sm:py-1 sm:text-sm">
+                                                            <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-700 sm:h-4 sm:w-4" />
                                                             Featured
                                                         </span>
                                                     )}
                                                 </div>
 
-                                                <p className="mt-0.5 text-xs text-slate-500">
+                                                <p className="mt-0.5 max-w-full truncate text-xs text-slate-500">
                                                     /notes/{note.slug}
                                                 </p>
 
-                                                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                                                    <span className="inline-flex items-center gap-1 text-slate-500">
-                                                        <Clock className="h-3.5 w-3.5" />
-                                                        {new Date(note.pubDate).toLocaleDateString(
-                                                            'en-US',
-                                                            {
-                                                                month: 'short',
-                                                                day: 'numeric',
-                                                                year: 'numeric',
-                                                            },
-                                                        )}
-                                                    </span>
-
-                                                    <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2 py-0.5 font-medium text-sky-800">
-                                                        <Globe className="h-3 w-3" />
-                                                        EN {hasNepali ? '+ NE' : 'only'}
-                                                    </span>
-
+                                                <div className="mt-2 flex max-w-full flex-wrap items-center gap-1.5 sm:mt-2.5 sm:gap-2.5">
                                                     {note.isPublished ? (
-                                                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 font-medium text-emerald-800">
-                                                            <CheckCircle2 className="h-3 w-3" />
+                                                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-100 px-2 py-0.5 text- leading-4 font-bold whitespace-nowrap text-emerald-900 shadow-2xs sm:gap-1.5 sm:px-3 sm:py-1 sm:text-sm">
+                                                            <CheckCircle2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                                                             Published
                                                         </span>
                                                     ) : (
-                                                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-800">
-                                                            <Clock className="h-3 w-3" />
+                                                        <span className="inline-flex items-center gap-1 rounded-full border border-orange-300 bg-orange-100 px-2 py-0.5 text- leading-4 font-bold whitespace-nowrap text-orange-900 shadow-2xs sm:gap-1.5 sm:px-3 sm:py-1 sm:text-sm">
+                                                            <Clock className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                                                             Draft
                                                         </span>
                                                     )}
+
+                                                    <span className="inline-flex items-center gap-1 rounded-full border border-sky-300 bg-sky-100 px-2 py-0.5 text- leading-4 font-bold whitespace-nowrap text-sky-900 shadow-2xs sm:gap-1.5 sm:px-3 sm:py-1 sm:text-sm">
+                                                        <Globe className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                                                        EN {hasNepali ? '+ NE' : 'only'}
+                                                    </span>
+
+                                                    <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text- leading-4 font-semibold whitespace-nowrap text-slate-700 sm:gap-1.5 sm:px-3 sm:py-1 sm:text-sm">
+                                                        <Clock className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                                                        <span className="sm:hidden">
+                                                            {pubDate.toLocaleDateString('en-US', {
+                                                                month: 'short',
+                                                                day: 'numeric',
+                                                            })}
+                                                        </span>
+                                                        <span className="hidden sm:inline">
+                                                            {pubDate.toLocaleDateString('en-US', {
+                                                                month: 'short',
+                                                                day: 'numeric',
+                                                                year: 'numeric',
+                                                            })}
+                                                        </span>
+                                                    </span>
                                                 </div>
                                             </div>
                                         </div>
 
-                                        <div className="flex items-center gap-2">
-                                            {/* Read button available to everyone */}
+                                        {/* Action bar: Read on its own, admin icons grouped */}
+                                        <div className="flex w-full min-w-0 max-w-full items-center gap-2 lg:w-auto lg:shrink-0">
                                             <Link
                                                 href={`/notes/${id}`}
-                                                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                                                className="inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 sm:flex-none sm:min-w-28"
                                             >
-                                                <BookOpen className="h-4 w-4" />
+                                                <BookOpen className="h-4 w-4 shrink-0" />
                                                 Read
                                             </Link>
 
                                             {isAdmin && (
-                                                <>
+                                                <div className="ml-auto flex shrink-0 items-stretch divide-x divide-slate-300 overflow-hidden rounded-lg border border-slate-300 bg-white lg:ml-0">
                                                     <Link
                                                         href={`/notes/${id}/edit`}
                                                         title="Edit"
                                                         aria-label="Edit"
-                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 transition-colors hover:bg-slate-50"
+                                                        className="inline-flex h-9 w-10 items-center justify-center text-slate-700 transition-colors hover:bg-slate-50"
                                                     >
                                                         <Pencil className="h-4 w-4" />
                                                     </Link>
@@ -550,6 +494,7 @@ async function NotesConsole({
                                                                 !note.isPublished,
                                                             );
                                                         }}
+                                                        className="flex"
                                                     >
                                                         <button
                                                             type="submit"
@@ -563,7 +508,7 @@ async function NotesConsole({
                                                                     ? 'Unpublish'
                                                                     : 'Publish'
                                                             }
-                                                            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 transition-colors hover:bg-slate-50"
+                                                            className="inline-flex h-9 w-10 cursor-pointer items-center justify-center text-slate-700 transition-colors hover:bg-slate-50"
                                                         >
                                                             {note.isPublished ? (
                                                                 <EyeOff className="h-4 w-4" />
@@ -578,17 +523,18 @@ async function NotesConsole({
                                                             'use server';
                                                             await deleteNote(id);
                                                         }}
+                                                        className="flex"
                                                     >
                                                         <button
                                                             type="submit"
                                                             title="Delete"
                                                             aria-label="Delete"
-                                                            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-red-200 bg-white text-red-600 transition-colors hover:bg-red-50"
+                                                            className="inline-flex h-9 w-10 cursor-pointer items-center justify-center text-red-600 transition-colors hover:bg-red-50"
                                                         >
                                                             <Trash2 className="h-4 w-4" />
                                                         </button>
                                                     </form>
-                                                </>
+                                                </div>
                                             )}
                                         </div>
                                     </div>
@@ -599,12 +545,12 @@ async function NotesConsole({
 
                     {/* Pagination */}
                     {totalPages > 1 && (
-                        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-6 py-4">
-                            <p className="text-sm text-slate-600">
+                        <div className="flex max-w-full flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-3 py-3 sm:gap-3 sm:px-6 sm:py-4">
+                            <p className="text-xs text-slate-600 sm:text-sm">
                                 Page {page} of {totalPages}
                             </p>
 
-                            <div className="flex items-center gap-1">
+                            <div className="flex min-w-0 flex-wrap items-center gap-1">
                                 {page > 1 ? (
                                     <Link
                                         href={buildNotesHref({ page: page - 1 })}
@@ -670,28 +616,20 @@ async function NotesConsole({
 
 function NotesConsoleFallback() {
     return (
-        <div className="mx-auto max-w-360 space-y-6">
-            <div className="rounded-xl bg-linear-to-r from-sky-600 via-teal-600 to-emerald-600 p-6 text-white shadow-md">
-                <h1 className="text-2xl font-bold">Notes Console</h1>
-                <p className="mt-1 text-sm text-teal-100">Loading notes console...</p>
-            </div>
+        <div className="relative w-full min-w-0 max-w-full overflow-hidden rounded-2xl bg-linear-to-r from-slate-900 via-teal-800 to-emerald-700 p-4 text-white shadow-lg shadow-teal-950/20 ring-1 ring-white/10 sm:p-6">
+            <div aria-hidden="true" className="pointer-events-none absolute -top-16 -right-10 h-44 w-44 rounded-full bg-teal-300/20 blur-3xl" />
+            <div aria-hidden="true" className="pointer-events-none absolute -bottom-20 left-1/3 h-40 w-40 rounded-full bg-emerald-300/10 blur-3xl" />
 
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {[1, 2, 3, 4].map((item) => (
-                    <div
-                        key={item}
-                        className="h-24 animate-pulse rounded-xl border border-teal-200/80 bg-white/85 p-5"
-                    />
-                ))}
-            </div>
-
-            <div className="overflow-hidden rounded-xl border border-teal-200/80 bg-white/90 shadow-xs">
-                {[1, 2, 3, 4, 5].map((item) => (
-                    <div
-                        key={item}
-                        className="h-16 animate-pulse border-b border-slate-200 px-6 py-4 last:border-b-0"
-                    />
-                ))}
+            <div className="relative z-10 min-w-0">
+                <p className="text- font-semibold tracking-[0.18em] text-teal-200/90 uppercase">
+                    Deepak CMS
+                </p>
+                <h1 className="mt-1 text-lg font-bold tracking-tight sm:text-2xl">
+                    Notes Console
+                </h1>
+                <p className="mt-1 text- text-teal-100/90 sm:text-sm">
+                    Loading notes console...
+                </p>
             </div>
         </div>
     );
