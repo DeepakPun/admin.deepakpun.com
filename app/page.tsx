@@ -30,7 +30,7 @@ export default function HomePage() {
                 Ready to manage your content
               </h2>
               <p className="mt-1 text-sm leading-relaxed text-slate-600">
-                Pick a management section to create, edit, and publish your Notes, Posts, Projects, or Resume.
+                Pick a management section to create, edit, and publish your Notes.
               </p>
 
               {/* Mobile Indicator */}

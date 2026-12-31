@@ -13,19 +13,28 @@ declare global {
     var _mongoClientPromise: Promise<MongoClient> | undefined;
 }
 
-const connectWithLogging = (mongoClient: MongoClient, envLabel: string) => {
+const connectWithLogging = async (mongoClient: MongoClient, envLabel: string) => {
     console.log(`⏳ [MongoDB] Connecting to database (${envLabel})...`);
 
-    return mongoClient
-        .connect()
-        .then((connectedClient) => {
-            console.log(`✅ [MongoDB] Connected successfully (${envLabel})`);
-            return connectedClient;
-        })
-        .catch((err) => {
-            console.error(`❌ [MongoDB] Connection failed (${envLabel}):`, err);
-            throw err;
-        });
+    try {
+        const connectedClient = await mongoClient.connect();
+        // Uses the DB name from your MONGODB_URI (or falls back to MONGODB_DB if set)
+        const db = process.env.MONGODB_DB
+            ? connectedClient.db(process.env.MONGODB_DB)
+            : connectedClient.db();
+
+        const collections = await db.listCollections({}, { nameOnly: true }).toArray();
+        const collectionNames = collections.map((c) => c.name).join(', ') || 'none';
+
+        console.log(
+            `✅ [MongoDB] Connected (${envLabel}) | DB: "${db.databaseName}" | Collections: [${collectionNames}]`
+        );
+
+        return connectedClient;
+    } catch (err) {
+        console.error(`❌ [MongoDB] Connection failed (${envLabel}):`, err);
+        throw err;
+    }
 };
 
 if (process.env.NODE_ENV === 'development') {
